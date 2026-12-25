@@ -178,3 +178,19 @@ test('README worked case: moving the volatile block to the end raises the measur
   assert.equal(fittedReport.mean, 168 / 216);
   assert.ok(fittedReport.mean > handRolledReport.mean);
 });
+
+test('fit() ends stablePrefixChars at a pinned turn block, even with stabler blocks after it', () => {
+  const turn = (text) => ({ text, volatility: 'turn', pin: true });
+  const fixed = (text) => ({ text, volatility: 'static' });
+  assert.equal(fit([turn('now'), fixed('system')]).stablePrefixChars, 0);
+
+  const first = fit([fixed('system'), turn('10:00'), fixed('tools')]);
+  const second = fit([fixed('system'), turn('21:30'), fixed('tools')]);
+  assert.equal(first.stablePrefixChars, 'system\n\n'.length);
+  assert.equal(first.stablePrefixChars, sharedPrefix(first.text, second.text));
+});
+
+test('sharedPrefix() does not count half an emoji', () => {
+  assert.equal(sharedPrefix('a\u{1F600}', 'a\u{1F601}'), 1);
+  assert.equal(sharedPrefix('a\u{1F600}b', 'a\u{1F600}c'), 3);
+});

@@ -59,7 +59,7 @@ Moving the two `turn`-tier blocks to the end of the prompt takes the measured pr
   - `blocks`: the input blocks, reordered.
   - `text`: the reordered blocks joined with `separator`.
   - `moved`: count of blocks whose index differs from the input.
-  - `stablePrefixChars`: characters from the start of `text` through the end of the last block ranked below `turn`, including the separator that follows it if another block comes after. `0` if every block is `turn`.
+  - `stablePrefixChars`: characters from the start of `text` up to the first block ranked `turn`, including the separator in front of it. `0` if the first block is `turn`, which a pinned block can cause even when stabler blocks follow.
 
 ### `sharedPrefix(a, b) -> number`
 
@@ -82,7 +82,7 @@ An empty prompt string contributes `0` instead of dividing by zero.
 
 ## How it works
 
-`fit()` is a stable sort by volatility rank plus a reinsertion pass for pinned blocks; `hitRate()` is a character-by-character common-prefix scan. That is the whole library. It does not know how any provider actually tokenizes or chunks its cache, so `stablePrefixChars` and `hitRate` are character-level proxies, not a guarantee of a provider-side cache hit: real caches key on token boundaries and have their own minimum prefix length and TTL. This package also does not inject provider-specific cache markers (Anthropic's `cache_control`, OpenAI's automatic prefix caching, etc.) into the output; ordering the blocks correctly is a precondition for those markers to help, but adding the markers themselves is left to the caller, since the marker format is provider-specific and out of scope here.
+`fit()` is a stable sort by volatility rank plus a reinsertion pass for pinned blocks; `hitRate()` is a character-by-character common-prefix scan. That is the whole library. It does not know how any provider actually tokenizes or chunks its cache, so `stablePrefixChars` and `hitRate` are character-level proxies, not a guarantee of a provider-side cache hit: real caches key on token boundaries and have their own minimum prefix length and TTL. This package also does not inject provider-specific cache markers (such as Anthropic's `cache_control`) into the output; providers that cache prefixes automatically need none. Ordering the blocks correctly is a precondition for those markers to help, but adding the markers themselves is left to the caller, since the marker format is provider-specific and out of scope here.
 
 ## Related
 

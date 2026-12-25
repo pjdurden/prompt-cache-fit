@@ -31,9 +31,8 @@ export interface FitResult {
   /** Count of blocks whose index changed relative to the input. */
   moved: number;
   /**
-   * Characters from the start of `text` through the end of the last block
-   * whose volatility rank is less than 'turn' (3), including the trailing
-   * separator if another block follows it. 0 if every block is 'turn'.
+   * Characters from the start of `text` up to the first block ranked 'turn',
+   * including the separator in front of it. 0 if the first block is 'turn'.
    */
   stablePrefixChars: number;
 }

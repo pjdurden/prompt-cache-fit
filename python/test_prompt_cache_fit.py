@@ -187,5 +187,20 @@ class TestReadmeWorkedCase(unittest.TestCase):
         self.assertEqual(fitted_report.mean, 0.7777777777777778)
 
 
+class StablePrefixTests(unittest.TestCase):
+    def test_stable_prefix_ends_at_a_pinned_turn_block(self):
+        def turn(text):
+            return {"text": text, "volatility": "turn", "pin": True}
+
+        def fixed(text):
+            return {"text": text, "volatility": "static"}
+
+        self.assertEqual(fit([turn("now"), fixed("system")]).stable_prefix_chars, 0)
+        first = fit([fixed("system"), turn("10:00"), fixed("tools")])
+        second = fit([fixed("system"), turn("21:30"), fixed("tools")])
+        self.assertEqual(first.stable_prefix_chars, len("system\n\n"))
+        self.assertEqual(first.stable_prefix_chars, shared_prefix(first.text, second.text))
+
+
 if __name__ == "__main__":
     unittest.main()

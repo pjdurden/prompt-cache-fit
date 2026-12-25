@@ -93,22 +93,17 @@ def fit(blocks: List[Dict[str, Any]], *, separator: str = "\n\n") -> FitResult:
         if result[i] is not blocks[i]:
             moved += 1
 
-    # Chars from the start through the end of the last block whose rank is
-    # less than 'turn' (3), including the separator that follows it if
-    # another block comes after it. 0 if every block is 'turn'.
-    last_stable_index = -1
-    for i in range(len(result)):
-        if _rank_of(result[i].get("volatility")) < VOLATILITY["turn"]:
-            last_stable_index = i
-
-    stable_prefix_chars = 0
-    if last_stable_index >= 0:
-        for i in range(last_stable_index + 1):
-            stable_prefix_chars += len(result[i]["text"])
-            if i < last_stable_index:
-                stable_prefix_chars += len(separator)
-        if last_stable_index < len(result) - 1:
-            stable_prefix_chars += len(separator)
+    # Chars from the start up to the first 'turn' block, including the
+    # separator in front of it. A pinned 'turn' block can sit before stabler
+    # ones; nothing after it is part of a stable prefix.
+    stable: List[str] = []
+    for block in result:
+        if _rank_of(block.get("volatility")) >= VOLATILITY["turn"]:
+            break
+        stable.append(block["text"])
+    stable_prefix_chars = len(separator.join(stable))
+    if 0 < len(stable) < len(result):
+        stable_prefix_chars += len(separator)
 
     return FitResult(blocks=result, text=text, moved=moved, stable_prefix_chars=stable_prefix_chars)
 

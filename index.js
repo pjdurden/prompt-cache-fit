@@ -85,29 +85,26 @@ export function fit(blocks, options) {
     if (result[i] !== blocks[i]) moved++;
   }
 
-  // Chars from the start through the end of the last block whose rank is
-  // less than 'turn' (3), including the separator that follows it if
-  // another block comes after it. 0 if every block is 'turn'.
-  let lastStableIndex = -1;
-  for (let i = 0; i < result.length; i++) {
-    if (rankOf(result[i].volatility) < VOLATILITY.turn) {
-      lastStableIndex = i;
-    }
-  }
-  let stablePrefixChars = 0;
-  if (lastStableIndex >= 0) {
-    for (let i = 0; i <= lastStableIndex; i++) {
-      stablePrefixChars += result[i].text.length;
-      if (i < lastStableIndex) stablePrefixChars += separator.length;
-    }
-    if (lastStableIndex < result.length - 1) stablePrefixChars += separator.length;
-  }
+  // Chars from the start up to the first 'turn' block, including the separator
+  // in front of it. A pinned 'turn' block can sit before stabler ones; nothing
+  // after it is part of a stable prefix.
+  const firstTurn = result.findIndex((block) => rankOf(block.volatility) >= VOLATILITY.turn);
+  const stable = firstTurn === -1 ? result : result.slice(0, firstTurn);
+  let stablePrefixChars = stable.map((block) => block.text).join(separator).length;
+  if (stable.length > 0 && firstTurn !== -1) stablePrefixChars += separator.length;
 
   return { blocks: result, text, moved, stablePrefixChars };
 }
 
+/** Whether `unit` is the second half of a surrogate pair. */
+function isLowSurrogate(unit) {
+  return unit !== undefined && /[\uDC00-\uDFFF]/.test(unit);
+}
+
 /**
- * Count the shared leading characters between two strings.
+ * Count the shared leading characters between two strings. Two different emoji
+ * can share the first half of their UTF-16 encoding; that is not a shared
+ * character and is not counted.
  * @param {string} a
  * @param {string} b
  * @returns {number}
@@ -116,6 +113,9 @@ export function sharedPrefix(a, b) {
   const len = Math.min(a.length, b.length);
   let i = 0;
   while (i < len && a[i] === b[i]) i++;
+  const endsInsidePair =
+    i > 0 && /[\uD800-\uDBFF]/.test(a[i - 1]) && (isLowSurrogate(a[i]) || isLowSurrogate(b[i]));
+  if (endsInsidePair) i--;
   return i;
 }
 
